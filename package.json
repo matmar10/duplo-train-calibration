@@ -1,0 +1,24 @@
+{
+  "name": "duplo-tile-calibration",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "calibrate:track": "npm run build && node dist/calibrate-track.js",
+    "calibrate:tiles": "npm run build && node dist/calibrate-tiles.js",
+    "test-tiles": "npm run build && node dist/test-tiles.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "Utility scripts to create configuration for detecting different Duplo tiles",
+  "dependencies": {
+    "chroma-js": "^3.2.0",
+    "node-poweredup": "^10.0.0"
+  },
+  "devDependencies": {
+    "@types/chroma-js": "^3.1.2",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.0.0"
+  }
+}
