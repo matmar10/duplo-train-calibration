@@ -1,10 +1,77 @@
 import * as PoweredUP from "node-poweredup";
 import * as readline from "readline";
 import * as fs from "fs";
+import * as path from "path";
 import chroma from "chroma-js";
 
 const MOTOR_POWER = 50; // 50% power
 const TEST_TIMEOUT_MS = 180000; // 180 seconds max
+const LOG_DIR = "logs";
+
+// Logger class for file logging
+class TestLogger {
+  private logFile: string;
+  private stream: fs.WriteStream;
+
+  constructor() {
+    // Create logs directory if it doesn't exist
+    if (!fs.existsSync(LOG_DIR)) {
+      fs.mkdirSync(LOG_DIR);
+    }
+
+    // Create timestamped log file
+    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+    this.logFile = path.join(LOG_DIR, `test-${timestamp}.log`);
+    this.stream = fs.createWriteStream(this.logFile, { flags: "a" });
+
+    this.log("=== Test Log Started ===");
+    this.log(`Timestamp: ${new Date().toISOString()}`);
+  }
+
+  log(message: string): void {
+    const timestamp = new Date().toISOString();
+    const logLine = `[${timestamp}] ${message}\n`;
+    this.stream.write(logLine);
+  }
+
+  logDetection(timeStr: string, type: string, reading: { red: number; green: number; blue: number }, tileName?: string): void {
+    const hsl = chroma(reading.red, reading.green, reading.blue).hsl();
+    const hslStr = `H:${isNaN(hsl[0]) ? 0 : hsl[0].toFixed(1)} S:${hsl[1].toFixed(3)} L:${hsl[2].toFixed(3)}`;
+    const rgbStr = `R:${reading.red} G:${reading.green} B:${reading.blue}`;
+
+    if (type === "TILE" && tileName) {
+      this.log(`[${timeStr}] ${type} "${tileName}" - ${rgbStr} | ${hslStr}`);
+    } else {
+      this.log(`[${timeStr}] ${type} - ${rgbStr} | ${hslStr}`);
+    }
+  }
+
+  logPattern(pattern: string[]): void {
+    this.log(`Current pattern: ${pattern.join(" -> ")}`);
+  }
+
+  logMatch(matchCount: number, requiredMatches: number): void {
+    this.log(`*** PATTERN MATCHED! (${matchCount}/${requiredMatches}) ***`);
+  }
+
+  logResult(success: boolean, duration: string, expectedPattern: string[], requiredMatches: number, matchCount: number): void {
+    this.log("=== Test Complete ===");
+    this.log(`Duration: ${duration}`);
+    this.log(`Expected: ${expectedPattern.join(" -> ")} x${requiredMatches}`);
+    this.log(`Matches: ${matchCount}/${requiredMatches}`);
+    this.log(`Result: ${success ? "SUCCESS" : "FAILED"}`);
+  }
+
+  getLogFile(): string {
+    return this.logFile;
+  }
+
+  close(): void {
+    this.stream.end();
+  }
+}
+
+let logger: TestLogger | null = null;
 
 // Types for calibration data
 interface Stats {
@@ -22,11 +89,7 @@ interface Range {
 interface BaselineCalibration {
   description: string;
   timestamp: string;
-  sampleCounts: {
-    rgb: number;
-    reflect: number;
-    intensity: number;
-  };
+  sampleCount: number;
   rgb: {
     red: { stats: Stats; range: Range };
     green: { stats: Stats; range: Range };
@@ -37,18 +100,12 @@ interface BaselineCalibration {
     saturation: { stats: Stats; range: Range };
     lightness: { stats: Stats; range: Range };
   };
-  reflect: { stats: Stats; range: Range };
-  intensity: { stats: Stats; range: Range };
 }
 
 interface TileCalibration {
   colorName: string;
   timestamp: string;
-  sampleCounts: {
-    rgb: number;
-    reflect: number;
-    intensity: number;
-  };
+  sampleCount: number;
   rgb: {
     red: { stats: Stats; range: Range };
     green: { stats: Stats; range: Range };
@@ -59,8 +116,6 @@ interface TileCalibration {
     saturation: { stats: Stats; range: Range };
     lightness: { stats: Stats; range: Range };
   };
-  reflect: { stats: Stats; range: Range };
-  intensity: { stats: Stats; range: Range };
 }
 
 interface TileCalibrationFile {
@@ -119,64 +174,159 @@ function isInRange(value: number, range: Range): boolean {
   return value >= range.min && value <= range.max;
 }
 
-function isBaselineTrack(reading: RgbReading, baseline: BaselineCalibration): boolean {
-  // Convert RGB to HSL for better detection
-  const hsl = chroma(reading.red, reading.green, reading.blue).hsl();
-  const saturation = hsl[1];
+// Sample buffer for smoothing detection
+const SAMPLE_BUFFER_SIZE = 5;
+const CONSISTENCY_THRESHOLD = 0.3; // Max saturation difference for consistent readings
 
+interface HslReading {
+  hue: number;
+  saturation: number;
+  lightness: number;
+}
+
+class SampleBuffer {
+  private samples: HslReading[] = [];
+  private maxSize: number;
+
+  constructor(maxSize: number = SAMPLE_BUFFER_SIZE) {
+    this.maxSize = maxSize;
+  }
+
+  // Add a reading, but check consistency first
+  // Returns true if reading was added, false if buffer was cleared and restarted
+  add(reading: RgbReading): boolean {
+    const hsl = chroma(reading.red, reading.green, reading.blue).hsl();
+    const newSample: HslReading = {
+      hue: isNaN(hsl[0]) ? 0 : hsl[0],
+      saturation: hsl[1],
+      lightness: hsl[2],
+    };
+
+    // Check consistency with existing samples
+    if (this.samples.length > 0) {
+      const currentMeanSat = this.samples.reduce((a, b) => a + b.saturation, 0) / this.samples.length;
+      const satDiff = Math.abs(newSample.saturation - currentMeanSat);
+
+      // If new reading is inconsistent (e.g., track vs tile), clear and restart
+      if (satDiff > CONSISTENCY_THRESHOLD) {
+        this.samples = [newSample];
+        return false; // Buffer was reset
+      }
+    }
+
+    this.samples.push(newSample);
+    if (this.samples.length > this.maxSize) {
+      this.samples.shift();
+    }
+    return true;
+  }
+
+  isFull(): boolean {
+    return this.samples.length >= this.maxSize;
+  }
+
+  clear(): void {
+    this.samples = [];
+  }
+
+  // Get mean of all samples (no outlier rejection needed since we enforce consistency)
+  getMean(): HslReading | null {
+    if (this.samples.length === 0) return null;
+
+    // Calculate mean of all samples
+    // For hue, we need to handle circular mean
+    const meanHue = this.circularMeanHue(this.samples.map(s => s.hue));
+    const meanSaturation = this.samples.reduce((a, b) => a + b.saturation, 0) / this.samples.length;
+    const meanLightness = this.samples.reduce((a, b) => a + b.lightness, 0) / this.samples.length;
+
+    return {
+      hue: meanHue,
+      saturation: meanSaturation,
+      lightness: meanLightness,
+    };
+  }
+
+  // Calculate circular mean for hue (handles wrap-around at 360°)
+  private circularMeanHue(hues: number[]): number {
+    if (hues.length === 0) return 0;
+
+    // Convert to radians and compute circular mean
+    const sinSum = hues.reduce((sum, h) => sum + Math.sin(h * Math.PI / 180), 0);
+    const cosSum = hues.reduce((sum, h) => sum + Math.cos(h * Math.PI / 180), 0);
+
+    let meanHue = Math.atan2(sinSum, cosSum) * 180 / Math.PI;
+    if (meanHue < 0) meanHue += 360;
+
+    return meanHue;
+  }
+
+  getSampleCount(): number {
+    return this.samples.length;
+  }
+}
+
+// Global sample buffer instance
+let sampleBuffer: SampleBuffer | null = null;
+
+function isBaselineTrack(hsl: HslReading, baseline: BaselineCalibration): boolean {
   // Primary filter: use saturation if baseline HSL is available
   // Gray track has low saturation; colored tiles have high saturation
   if (baseline.hsl) {
     const maxBaselineSaturation = baseline.hsl.saturation.range.max;
     // If saturation is within baseline range, it's track
-    return saturation <= maxBaselineSaturation;
+    return hsl.saturation <= maxBaselineSaturation;
   }
 
-  // Fallback to RGB range check if no HSL data
-  return (
-    isInRange(reading.red, baseline.rgb.red.range) &&
-    isInRange(reading.green, baseline.rgb.green.range) &&
-    isInRange(reading.blue, baseline.rgb.blue.range)
-  );
+  // Fallback - can't determine without HSL baseline
+  return false;
+}
+
+// Calculate the shortest distance between two hues (accounting for circular nature of hue)
+function hueDistance(h1: number, h2: number): number {
+  const diff = Math.abs(h1 - h2);
+  return Math.min(diff, 360 - diff);
+}
+
+// Maximum distance threshold - readings beyond this are considered "unknown"
+const MAX_TILE_DISTANCE = 50;
+
+interface TileMatch {
+  tile: TileCalibration;
+  distance: number;
 }
 
 function detectTile(
-  reading: RgbReading,
+  hsl: HslReading,
   tiles: TileCalibration[]
-): TileCalibration | null {
-  // Convert RGB to HSL for better detection
-  const hsl = chroma(reading.red, reading.green, reading.blue).hsl();
-  const hue = isNaN(hsl[0]) ? 0 : hsl[0];
-  const saturation = hsl[1];
-  const lightness = hsl[2];
+): TileMatch | null {
+  let bestMatch: TileCalibration | null = null;
+  let bestDistance = Infinity;
 
   for (const tile of tiles) {
-    // Use HSL if available (preferred)
-    if (tile.hsl) {
-      // Check saturation first (must be colored, not gray)
-      if (!isInRange(saturation, tile.hsl.saturation.range)) {
-        continue;
-      }
-      // Check hue (the actual color)
-      if (!isInRange(hue, tile.hsl.hue.range)) {
-        continue;
-      }
-      // Check lightness
-      if (!isInRange(lightness, tile.hsl.lightness.range)) {
-        continue;
-      }
-      return tile;
+    if (!tile.hsl) {
+      continue;
     }
 
-    // Fallback to RGB range check if no HSL data
-    if (
-      isInRange(reading.red, tile.rgb.red.range) &&
-      isInRange(reading.green, tile.rgb.green.range) &&
-      isInRange(reading.blue, tile.rgb.blue.range)
-    ) {
-      return tile;
+    // Calculate distance to tile's mean HSL values
+    const hueDiff = hueDistance(hsl.hue, tile.hsl.hue.stats.mean);
+    const satDiff = Math.abs(hsl.saturation - tile.hsl.saturation.stats.mean);
+    const lightDiff = Math.abs(hsl.lightness - tile.hsl.lightness.stats.mean);
+
+    // Weighted distance: hue is primary discriminator
+    // Saturation and lightness differences scaled to be comparable to hue (0-360 scale)
+    const distance = hueDiff + (satDiff * 180) + (lightDiff * 90);
+
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestMatch = tile;
     }
   }
+
+  // Only return match if within threshold
+  if (bestMatch && bestDistance <= MAX_TILE_DISTANCE) {
+    return { tile: bestMatch, distance: bestDistance };
+  }
+
   return null;
 }
 
@@ -196,11 +346,21 @@ async function runTest(
   baseline: BaselineCalibration,
   tiles: TileCalibration[]
 ): Promise<boolean> {
+  // Initialize logger
+  logger = new TestLogger();
+  console.log(`\nLogging to: ${logger.getLogFile()}`);
+
   console.log("\n=== Starting Tile Test Mode ===");
   console.log(`Expected pattern: ${expectedPattern.join(" -> ")}`);
   console.log(`Required matches: ${requiredMatches}`);
   console.log(`Timeout: ${TEST_TIMEOUT_MS / 1000} seconds`);
   console.log(`Motor power: ${MOTOR_POWER}%\n`);
+
+  logger.log(`Expected pattern: ${expectedPattern.join(" -> ")}`);
+  logger.log(`Required matches: ${requiredMatches}`);
+  logger.log(`Timeout: ${TEST_TIMEOUT_MS / 1000} seconds`);
+  logger.log(`Motor power: ${MOTOR_POWER}%`);
+  logger.log("Available tiles: " + tiles.map(t => t.colorName).join(", "));
 
   let currentPattern: string[] = [];
   let matchCount = 0;
@@ -222,28 +382,52 @@ async function runTest(
 
   await hub.sleep(1000);
 
+  // Initialize sample buffer for smoothing detection
+  sampleBuffer = new SampleBuffer();
+
   return new Promise((resolve) => {
     const handler = (reading: RgbReading) => {
       const elapsed = Date.now() - startTime;
       const timeStr = formatTime(elapsed);
 
+      // Add reading to sample buffer (checks consistency automatically)
+      sampleBuffer!.add(reading);
+
+      // Only process when buffer is full with consistent samples
+      if (!sampleBuffer!.isFull()) {
+        return;
+      }
+
+      // Get mean from buffer
+      const hsl = sampleBuffer!.getMean();
+      if (!hsl) {
+        return;
+      }
+
       // Check if it's baseline track
-      if (isBaselineTrack(reading, baseline)) {
+      if (isBaselineTrack(hsl, baseline)) {
         if (lastDetection !== "track") {
-          console.log(`[${timeStr}] TRACK detected (R:${reading.red} G:${reading.green} B:${reading.blue})`);
+          console.log(`[${timeStr}] TRACK (H:${hsl.hue.toFixed(1)} S:${hsl.saturation.toFixed(3)} L:${hsl.lightness.toFixed(3)})`);
+          logger?.log(`[${timeStr}] TRACK - H:${hsl.hue.toFixed(1)} S:${hsl.saturation.toFixed(3)} L:${hsl.lightness.toFixed(3)}`);
           lastDetection = "track";
         }
         return;
       }
 
       // Check if it matches a tile
-      const detectedTile = detectTile(reading, tiles);
-      if (detectedTile) {
+      const match = detectTile(hsl, tiles);
+      if (match) {
+        const { tile: detectedTile, distance } = match;
         if (lastDetection !== detectedTile.colorName) {
           console.log(
-            `[${timeStr}] TILE "${detectedTile.colorName}" detected (R:${reading.red} G:${reading.green} B:${reading.blue})`
+            `[${timeStr}] TILE "${detectedTile.colorName}" (H:${hsl.hue.toFixed(1)} S:${hsl.saturation.toFixed(3)} L:${hsl.lightness.toFixed(3)}) [dist:${distance.toFixed(1)}]`
           );
+          logger?.log(`[${timeStr}] TILE "${detectedTile.colorName}" - H:${hsl.hue.toFixed(1)} S:${hsl.saturation.toFixed(3)} L:${hsl.lightness.toFixed(3)}`);
+          logger?.log(`  Distance: ${distance.toFixed(2)} to "${detectedTile.colorName}" (tile mean H:${detectedTile.hsl?.hue.stats.mean.toFixed(1)})`);
           lastDetection = detectedTile.colorName;
+
+          // Clear buffer after detecting a tile to get fresh samples
+          sampleBuffer!.clear();
 
           // Add to current pattern (only if different from last tile)
           if (
@@ -252,6 +436,7 @@ async function runTest(
           ) {
             currentPattern.push(detectedTile.colorName);
             console.log(`  Current pattern: ${currentPattern.join(" -> ")}`);
+            logger?.logPattern(currentPattern);
 
             // Check if current pattern matches expected pattern
             if (currentPattern.length === expectedPattern.length) {
@@ -261,6 +446,7 @@ async function runTest(
               if (matches) {
                 matchCount++;
                 console.log(`\n  *** PATTERN MATCHED! (${matchCount}/${requiredMatches}) ***\n`);
+                logger?.logMatch(matchCount, requiredMatches);
 
                 // Reset current pattern for next match
                 currentPattern = [];
@@ -278,11 +464,12 @@ async function runTest(
           }
         }
       } else {
-        // Unknown reading
+        // Unknown reading - saturation too high for track but doesn't match any tile
         if (lastDetection !== "unknown") {
           console.log(
-            `[${timeStr}] UNKNOWN (R:${reading.red} G:${reading.green} B:${reading.blue})`
+            `[${timeStr}] UNKNOWN (H:${hsl.hue.toFixed(1)} S:${hsl.saturation.toFixed(3)} L:${hsl.lightness.toFixed(3)})`
           );
+          logger?.log(`[${timeStr}] UNKNOWN - H:${hsl.hue.toFixed(1)} S:${hsl.saturation.toFixed(3)} L:${hsl.lightness.toFixed(3)}`);
           lastDetection = "unknown";
         }
       }
@@ -297,11 +484,19 @@ async function runTest(
       await motor.stop();
 
       const elapsed = Date.now() - startTime;
+      const durationStr = formatTime(elapsed);
       console.log(`\n=== Test Complete ===`);
-      console.log(`Duration: ${formatTime(elapsed)}`);
+      console.log(`Duration: ${durationStr}`);
       console.log(`Expected: ${expectedPattern.join(" -> ")} x${requiredMatches}`);
       console.log(`Matches: ${matchCount}/${requiredMatches}`);
       console.log(`Result: ${success ? "SUCCESS - All patterns matched!" : "FAILED - Not enough matches"}`);
+
+      // Log results and close logger
+      logger?.logResult(success, durationStr, expectedPattern, requiredMatches, matchCount);
+      if (logger) {
+        console.log(`\nLog saved to: ${logger.getLogFile()}`);
+        logger.close();
+      }
 
       resolve(success);
     };

@@ -13,24 +13,10 @@ interface RgbSample {
   blue: number;
 }
 
-interface ReflectSample {
-  reflect: number;
-}
-
-interface IntensitySample {
-  intensity: number;
-}
-
 interface HslSample {
   hue: number; // 0-360 degrees (NaN for achromatic colors)
   saturation: number; // 0-1
   lightness: number; // 0-1
-}
-
-interface Samples {
-  rgb: RgbSample[];
-  reflect: ReflectSample[];
-  intensity: IntensitySample[];
 }
 
 interface Stats {
@@ -48,11 +34,7 @@ interface Range {
 interface CalibrationResult {
   description: string;
   timestamp: string;
-  sampleCounts: {
-    rgb: number;
-    reflect: number;
-    intensity: number;
-  };
+  sampleCount: number;
   rgb: {
     red: { stats: Stats; range: Range };
     green: { stats: Stats; range: Range };
@@ -63,16 +45,10 @@ interface CalibrationResult {
     saturation: { stats: Stats; range: Range };
     lightness: { stats: Stats; range: Range };
   };
-  reflect: { stats: Stats; range: Range };
-  intensity: { stats: Stats; range: Range };
 }
 
 // Storage for samples
-const samples: Samples = {
-  rgb: [],
-  reflect: [],
-  intensity: [],
-};
+const samples: RgbSample[] = [];
 
 function prompt(question: string): Promise<string> {
   const rl = readline.createInterface({
@@ -121,16 +97,16 @@ function processResults(): CalibrationResult {
   console.log("\n=== Processing Calibration Results ===\n");
 
   // Process RGB samples
-  const redValues = samples.rgb.map((s) => s.red);
-  const greenValues = samples.rgb.map((s) => s.green);
-  const blueValues = samples.rgb.map((s) => s.blue);
+  const redValues = samples.map((s) => s.red);
+  const greenValues = samples.map((s) => s.green);
+  const blueValues = samples.map((s) => s.blue);
 
   const redStats = calculateStats(redValues);
   const greenStats = calculateStats(greenValues);
   const blueStats = calculateStats(blueValues);
 
   // Convert RGB to HSL using chroma-js
-  const hslSamples: HslSample[] = samples.rgb.map((s) => {
+  const hslSamples: HslSample[] = samples.map((s) => {
     const hsl = chroma(s.red, s.green, s.blue).hsl();
     return {
       hue: isNaN(hsl[0]) ? 0 : hsl[0], // Handle achromatic (gray) colors
@@ -148,23 +124,11 @@ function processResults(): CalibrationResult {
   const saturationStats = calculateStats(saturationValues);
   const lightnessStats = calculateStats(lightnessValues);
 
-  // Process reflect samples
-  const reflectValues = samples.reflect.map((s) => s.reflect);
-  const reflectStats = calculateStats(reflectValues);
-
-  // Process intensity samples
-  const intensityValues = samples.intensity.map((s) => s.intensity);
-  const intensityStats = calculateStats(intensityValues);
-
   // Calculate ranges (using 2 standard deviations)
   const calibration: CalibrationResult = {
     description: "Normal track baseline (no tile)",
     timestamp: new Date().toISOString(),
-    sampleCounts: {
-      rgb: samples.rgb.length,
-      reflect: samples.reflect.length,
-      intensity: samples.intensity.length,
-    },
+    sampleCount: samples.length,
     rgb: {
       red: {
         stats: redStats,
@@ -193,21 +157,10 @@ function processResults(): CalibrationResult {
         range: calculateRange(lightnessStats),
       },
     },
-    reflect: {
-      stats: reflectStats,
-      range: calculateRange(reflectStats),
-    },
-    intensity: {
-      stats: intensityStats,
-      range: calculateRange(intensityStats),
-    },
   };
 
   // Print summary
-  console.log("Sample Counts:");
-  console.log(`  RGB: ${samples.rgb.length} samples`);
-  console.log(`  Reflect: ${samples.reflect.length} samples`);
-  console.log(`  Intensity: ${samples.intensity.length} samples`);
+  console.log(`Sample Count: ${samples.length}`);
 
   console.log("\nRGB Ranges (for normal track):");
   console.log(
@@ -231,16 +184,6 @@ function processResults(): CalibrationResult {
     `  Lightness:  ${calibration.hsl.lightness.range.min.toFixed(4)} - ${calibration.hsl.lightness.range.max.toFixed(4)} (mean: ${lightnessStats.mean.toFixed(4)}, stdDev: ${lightnessStats.stdDev.toFixed(4)})`
   );
 
-  console.log("\nReflect Range (for normal track):");
-  console.log(
-    `  ${calibration.reflect.range.min} - ${calibration.reflect.range.max} (mean: ${reflectStats.mean.toFixed(2)}, stdDev: ${reflectStats.stdDev.toFixed(2)})`
-  );
-
-  console.log("\nIntensity Range (for normal track):");
-  console.log(
-    `  ${calibration.intensity.range.min} - ${calibration.intensity.range.max} (mean: ${intensityStats.mean.toFixed(2)}, stdDev: ${intensityStats.stdDev.toFixed(2)})`
-  );
-
   // Save to file
   const filename = "calibration-baseline.json";
   fs.writeFileSync(filename, JSON.stringify(calibration, null, 2));
@@ -249,25 +192,18 @@ function processResults(): CalibrationResult {
   return calibration;
 }
 
-async function sampleMode(
+async function sampleRgb(
   colorSensor: PoweredUP.DuploTrainBaseColorSensor,
-  mode: "rgb" | "reflect" | "intensity",
   duration: number
 ): Promise<void> {
   return new Promise((resolve) => {
-    console.log(`\nSampling ${mode} mode for ${duration / 1000} seconds...`);
+    console.log(`\nSampling RGB for ${duration / 1000} seconds...`);
 
     const startTime = Date.now();
     let sampleCount = 0;
 
-    const handler = (data: RgbSample | ReflectSample | IntensitySample) => {
-      if (mode === "rgb") {
-        samples.rgb.push(data as RgbSample);
-      } else if (mode === "reflect") {
-        samples.reflect.push(data as ReflectSample);
-      } else {
-        samples.intensity.push(data as IntensitySample);
-      }
+    const handler = (data: RgbSample) => {
+      samples.push(data);
       sampleCount++;
       if (sampleCount % 100 === 0) {
         const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -277,13 +213,13 @@ async function sampleMode(
       }
     };
 
-    colorSensor.on(mode, handler);
+    colorSensor.on("rgb", handler);
 
     // Give sensor time to start emitting events after subscribing
     setTimeout(() => {
       setTimeout(() => {
-        colorSensor.removeListener(mode, handler);
-        console.log(`\n  Completed: ${sampleCount} samples collected for ${mode}`);
+        colorSensor.removeListener("rgb", handler);
+        console.log(`\n  Completed: ${sampleCount} samples collected`);
         resolve();
       }, duration);
     }, 500);
@@ -297,15 +233,12 @@ async function runCalibration(
 ): Promise<CalibrationResult> {
   console.log("\n=== Starting Calibration Mode ===");
   console.log(
-    "The train will run at 30% power while sampling color sensor values."
+    `The train will run at ${MOTOR_POWER}% power while sampling color sensor values.`
   );
-  console.log(
-    `Each mode (RGB, reflect, intensity) will be sampled for ${SAMPLE_DURATION_MS / 1000} seconds.\n`
-  );
+  console.log(`RGB will be sampled for ${SAMPLE_DURATION_MS / 1000} seconds.\n`);
 
-  // Start the motor at 50% power and keep it running
-  // The Duplo train motor needs periodic commands to stay active
-  console.log("Starting motor at 50% power...");
+  // Start the motor and keep it running
+  console.log(`Starting motor at ${MOTOR_POWER}% power...`);
   await motor.setPower(MOTOR_POWER);
 
   // Keep sending motor power command every 500ms to maintain motor state
@@ -321,10 +254,7 @@ async function runCalibration(
   await hub.sleep(2000);
 
   try {
-    // Sample each mode for 60 seconds
-    await sampleMode(colorSensor, "rgb", SAMPLE_DURATION_MS);
-    await sampleMode(colorSensor, "reflect", SAMPLE_DURATION_MS);
-    await sampleMode(colorSensor, "intensity", SAMPLE_DURATION_MS);
+    await sampleRgb(colorSensor, SAMPLE_DURATION_MS);
   } finally {
     // Stop the motor keep-alive
     clearInterval(motorKeepAlive);

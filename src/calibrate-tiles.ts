@@ -13,24 +13,10 @@ interface RgbSample {
   blue: number;
 }
 
-interface ReflectSample {
-  reflect: number;
-}
-
-interface IntensitySample {
-  intensity: number;
-}
-
 interface HslSample {
   hue: number;
   saturation: number;
   lightness: number;
-}
-
-interface Samples {
-  rgb: RgbSample[];
-  reflect: ReflectSample[];
-  intensity: IntensitySample[];
 }
 
 interface Stats {
@@ -48,11 +34,7 @@ interface Range {
 interface TileCalibration {
   colorName: string;
   timestamp: string;
-  sampleCounts: {
-    rgb: number;
-    reflect: number;
-    intensity: number;
-  };
+  sampleCount: number;
   rgb: {
     red: { stats: Stats; range: Range };
     green: { stats: Stats; range: Range };
@@ -63,8 +45,6 @@ interface TileCalibration {
     saturation: { stats: Stats; range: Range };
     lightness: { stats: Stats; range: Range };
   };
-  reflect: { stats: Stats; range: Range };
-  intensity: { stats: Stats; range: Range };
 }
 
 interface TileCalibrationFile {
@@ -76,11 +56,7 @@ interface TileCalibrationFile {
 interface BaselineCalibration {
   description: string;
   timestamp: string;
-  sampleCounts: {
-    rgb: number;
-    reflect: number;
-    intensity: number;
-  };
+  sampleCount: number;
   rgb: {
     red: { stats: Stats; range: Range };
     green: { stats: Stats; range: Range };
@@ -91,8 +67,6 @@ interface BaselineCalibration {
     saturation: { stats: Stats; range: Range };
     lightness: { stats: Stats; range: Range };
   };
-  reflect: { stats: Stats; range: Range };
-  intensity: { stats: Stats; range: Range };
 }
 
 function loadBaselineCalibration(): BaselineCalibration | null {
@@ -177,28 +151,20 @@ function calculateRange(stats: Stats, stdDevMultiplier = 2): Range {
   return { min: lowerBound, max: upperBound };
 }
 
-function createSamples(): Samples {
-  return {
-    rgb: [],
-    reflect: [],
-    intensity: [],
-  };
-}
-
-function processTileResults(colorName: string, samples: Samples): TileCalibration {
+function processTileResults(colorName: string, samples: RgbSample[]): TileCalibration {
   console.log(`\n=== Processing Results for "${colorName}" Tile ===\n`);
 
   // Process RGB samples
-  const redValues = samples.rgb.map((s) => s.red);
-  const greenValues = samples.rgb.map((s) => s.green);
-  const blueValues = samples.rgb.map((s) => s.blue);
+  const redValues = samples.map((s) => s.red);
+  const greenValues = samples.map((s) => s.green);
+  const blueValues = samples.map((s) => s.blue);
 
   const redStats = calculateStats(redValues);
   const greenStats = calculateStats(greenValues);
   const blueStats = calculateStats(blueValues);
 
   // Convert RGB to HSL using chroma-js
-  const hslSamples: HslSample[] = samples.rgb.map((s) => {
+  const hslSamples: HslSample[] = samples.map((s) => {
     const hsl = chroma(s.red, s.green, s.blue).hsl();
     return {
       hue: isNaN(hsl[0]) ? 0 : hsl[0],
@@ -216,22 +182,10 @@ function processTileResults(colorName: string, samples: Samples): TileCalibratio
   const saturationStats = calculateStats(saturationValues);
   const lightnessStats = calculateStats(lightnessValues);
 
-  // Process reflect samples
-  const reflectValues = samples.reflect.map((s) => s.reflect);
-  const reflectStats = calculateStats(reflectValues);
-
-  // Process intensity samples
-  const intensityValues = samples.intensity.map((s) => s.intensity);
-  const intensityStats = calculateStats(intensityValues);
-
   const tileCalibration: TileCalibration = {
     colorName,
     timestamp: new Date().toISOString(),
-    sampleCounts: {
-      rgb: samples.rgb.length,
-      reflect: samples.reflect.length,
-      intensity: samples.intensity.length,
-    },
+    sampleCount: samples.length,
     rgb: {
       red: {
         stats: redStats,
@@ -260,21 +214,10 @@ function processTileResults(colorName: string, samples: Samples): TileCalibratio
         range: calculateRange(lightnessStats),
       },
     },
-    reflect: {
-      stats: reflectStats,
-      range: calculateRange(reflectStats),
-    },
-    intensity: {
-      stats: intensityStats,
-      range: calculateRange(intensityStats),
-    },
   };
 
   // Print summary
-  console.log("Sample Counts:");
-  console.log(`  RGB: ${samples.rgb.length} samples`);
-  console.log(`  Reflect: ${samples.reflect.length} samples`);
-  console.log(`  Intensity: ${samples.intensity.length} samples`);
+  console.log(`Sample Count: ${samples.length}`);
 
   console.log(`\nRGB Ranges (for "${colorName}" tile):`);
   console.log(
@@ -298,67 +241,46 @@ function processTileResults(colorName: string, samples: Samples): TileCalibratio
     `  Lightness:  ${tileCalibration.hsl.lightness.range.min.toFixed(4)} - ${tileCalibration.hsl.lightness.range.max.toFixed(4)} (mean: ${lightnessStats.mean.toFixed(4)}, stdDev: ${lightnessStats.stdDev.toFixed(4)})`
   );
 
-  console.log(`\nReflect Range (for "${colorName}" tile):`);
-  console.log(
-    `  ${tileCalibration.reflect.range.min} - ${tileCalibration.reflect.range.max} (mean: ${reflectStats.mean.toFixed(2)}, stdDev: ${reflectStats.stdDev.toFixed(2)})`
-  );
-
-  console.log(`\nIntensity Range (for "${colorName}" tile):`);
-  console.log(
-    `  ${tileCalibration.intensity.range.min} - ${tileCalibration.intensity.range.max} (mean: ${intensityStats.mean.toFixed(2)}, stdDev: ${intensityStats.stdDev.toFixed(2)})`
-  );
-
   return tileCalibration;
 }
 
-async function sampleMode(
+async function sampleRgb(
   colorSensor: PoweredUP.DuploTrainBaseColorSensor,
-  samples: Samples,
-  mode: "rgb" | "reflect" | "intensity",
+  samples: RgbSample[],
   duration: number,
-  baseline: BaselineCalibration | null
+  baseline: BaselineCalibration
 ): Promise<void> {
   return new Promise((resolve) => {
-    console.log(`\nSampling ${mode} mode for ${duration / 1000} seconds...`);
+    console.log(`\nSampling RGB for ${duration / 1000} seconds...`);
 
     const startTime = Date.now();
     let sampleCount = 0;
     let filteredCount = 0;
 
-    const handler = (data: RgbSample | ReflectSample | IntensitySample) => {
-      // For RGB mode, filter out readings that match baseline track
-      if (mode === "rgb" && baseline) {
-        if (isInBaselineRange(data as RgbSample, baseline)) {
-          filteredCount++;
-          return; // Skip this reading - it matches baseline track
-        }
+    const handler = (data: RgbSample) => {
+      // Filter out readings that match baseline track
+      if (isInBaselineRange(data, baseline)) {
+        filteredCount++;
+        return; // Skip this reading - it matches baseline track
       }
 
-      if (mode === "rgb") {
-        samples.rgb.push(data as RgbSample);
-      } else if (mode === "reflect") {
-        samples.reflect.push(data as ReflectSample);
-      } else {
-        samples.intensity.push(data as IntensitySample);
-      }
+      samples.push(data);
       sampleCount++;
       if (sampleCount % 50 === 0) {
         const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-        const filterInfo = mode === "rgb" && baseline ? `, filtered ${filteredCount} track` : "";
         process.stdout.write(
-          `\r  Collected ${sampleCount} tile samples${filterInfo} (${elapsed}s elapsed)`
+          `\r  Collected ${sampleCount} tile samples, filtered ${filteredCount} track (${elapsed}s elapsed)`
         );
       }
     };
 
-    colorSensor.on(mode, handler);
+    colorSensor.on("rgb", handler);
 
     // Give sensor time to start emitting events after subscribing
     setTimeout(() => {
       setTimeout(() => {
-        colorSensor.removeListener(mode, handler);
-        const filterInfo = mode === "rgb" && baseline ? ` (filtered ${filteredCount} track readings)` : "";
-        console.log(`\n  Completed: ${sampleCount} tile samples collected for ${mode}${filterInfo}`);
+        colorSensor.removeListener("rgb", handler);
+        console.log(`\n  Completed: ${sampleCount} tile samples collected (filtered ${filteredCount} track readings)`);
         resolve();
       }, duration);
     }, 500);
@@ -376,13 +298,11 @@ async function sampleTile(
   console.log(
     `The train will run at ${MOTOR_POWER}% power while sampling color sensor values.`
   );
-  console.log(
-    `Each mode (RGB, reflect, intensity) will be sampled for ${SAMPLE_DURATION_MS / 1000} seconds.`
-  );
+  console.log(`RGB will be sampled for ${SAMPLE_DURATION_MS / 1000} seconds.`);
   console.log(`Track readings will be filtered using baseline calibration.\n`);
 
   // Create fresh samples for this tile
-  const samples = createSamples();
+  const samples: RgbSample[] = [];
 
   // Start the motor
   console.log(`Starting motor at ${MOTOR_POWER}% power...`);
@@ -401,10 +321,7 @@ async function sampleTile(
   await hub.sleep(2000);
 
   try {
-    // Sample each mode (pass baseline for filtering)
-    await sampleMode(colorSensor, samples, "rgb", SAMPLE_DURATION_MS, baseline);
-    await sampleMode(colorSensor, samples, "reflect", SAMPLE_DURATION_MS, null);
-    await sampleMode(colorSensor, samples, "intensity", SAMPLE_DURATION_MS, null);
+    await sampleRgb(colorSensor, samples, SAMPLE_DURATION_MS, baseline);
   } finally {
     // Stop the motor keep-alive
     clearInterval(motorKeepAlive);
