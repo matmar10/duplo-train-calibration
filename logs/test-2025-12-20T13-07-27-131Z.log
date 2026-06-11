@@ -1,0 +1,24 @@
+[2025-12-20T13:07:27.135Z] === Test Log Started ===
+[2025-12-20T13:07:27.135Z] Timestamp: 2025-12-20T13:07:27.135Z
+[2025-12-20T13:07:27.136Z] Expected pattern: yellow music -> orange
+[2025-12-20T13:07:27.136Z] Required matches: 2
+[2025-12-20T13:07:27.136Z] Timeout: 180 seconds
+[2025-12-20T13:07:27.136Z] Motor power: 50%
+[2025-12-20T13:07:27.136Z] Available tiles: orange, purple, green, red, blue, yellow repair, yellow music
+[2025-12-20T13:07:28.406Z] [0:01] TRACK - H:110.2 S:0.333 L:0.397
+[2025-12-20T13:07:30.327Z] [0:03] TILE "yellow music" - H:56.9 S:1.000 L:0.566
+[2025-12-20T13:07:30.327Z]   Distance: 14.68 to "yellow music" (tile mean H:59.3)
+[2025-12-20T13:07:30.328Z] Current pattern: yellow music
+[2025-12-20T13:07:31.000Z] [0:03] TILE "orange" - H:11.1 S:1.000 L:0.583
+[2025-12-20T13:07:31.000Z]   Distance: 16.06 to "orange" (tile mean H:17.0)
+[2025-12-20T13:07:31.000Z] Current pattern: yellow music -> orange
+[2025-12-20T13:07:31.001Z] *** PATTERN MATCHED! (1/2) ***
+[2025-12-20T13:07:31.510Z] [0:04] TRACK - H:111.2 S:0.358 L:0.430
+[2025-12-20T13:07:38.635Z] [0:11] TILE "yellow music" - H:57.0 S:1.000 L:0.565
+[2025-12-20T13:07:38.635Z]   Distance: 14.50 to "yellow music" (tile mean H:59.3)
+[2025-12-20T13:07:38.635Z] Current pattern: yellow music
+[2025-12-20T13:07:39.312Z] [0:12] TILE "orange" - H:11.7 S:1.000 L:0.581
+[2025-12-20T13:07:39.312Z]   Distance: 15.27 to "orange" (tile mean H:17.0)
+[2025-12-20T13:07:39.312Z] Current pattern: yellow music -> orange
+[2025-12-20T13:07:39.313Z] *** PATTERN MATCHED! (2/2) ***
+[2025-12-20T13:07:39.341Z] === Test Complete ===

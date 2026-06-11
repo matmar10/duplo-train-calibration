@@ -1,0 +1,32 @@
+[2025-12-20T12:52:00.164Z] === Test Log Started ===
+[2025-12-20T12:52:00.164Z] Timestamp: 2025-12-20T12:52:00.164Z
+[2025-12-20T12:52:00.164Z] Expected pattern: yellow music -> orange
+[2025-12-20T12:52:00.164Z] Required matches: 3
+[2025-12-20T12:52:00.164Z] Timeout: 180 seconds
+[2025-12-20T12:52:00.164Z] Motor power: 50%
+[2025-12-20T12:52:00.164Z] Available tiles: orange, purple, green, red, blue, yellow repair, yellow music
+[2025-12-20T12:52:01.228Z] [0:01] TRACK - R:57 G:87 B:41 | H:99.1 S:0.359 L:0.251
+[2025-12-20T12:52:01.931Z] [0:01] TILE "orange" - R:321 G:240 B:34 | H:55.9 S:1.000 L:0.567
+[2025-12-20T12:52:01.931Z] Current pattern: orange
+[2025-12-20T12:52:02.440Z] [0:02] TRACK - R:107 G:190 B:102 | H:116.6 S:0.404 L:0.573
+[2025-12-20T12:52:02.605Z] [0:02] TILE "orange" - R:302 G:55 B:29 | H:6.9 S:1.000 L:0.557
+[2025-12-20T12:52:02.949Z] [0:02] TILE "red" - R:318 G:49 B:27 | H:5.8 S:1.000 L:0.553
+[2025-12-20T12:52:02.949Z] Current pattern: orange -> red
+[2025-12-20T12:52:02.994Z] [0:02] TILE "orange" - R:316 G:51 B:27 | H:6.3 S:1.000 L:0.553
+[2025-12-20T12:52:02.995Z] Current pattern: orange
+[2025-12-20T12:52:03.054Z] [0:02] TILE "red" - R:296 G:40 B:29 | H:2.9 S:1.000 L:0.557
+[2025-12-20T12:52:03.054Z] Current pattern: orange -> red
+[2025-12-20T12:52:03.114Z] [0:02] TRACK - R:93 G:164 B:98 | H:124.2 S:0.281 L:0.504
+[2025-12-20T12:52:10.149Z] [0:09] TILE "orange" - R:324 G:247 B:35 | H:57.8 S:1.000 L:0.569
+[2025-12-20T12:52:10.150Z] Current pattern: orange
+[2025-12-20T12:52:10.629Z] [0:10] TRACK - R:107 G:191 B:101 | H:116.0 S:0.413 L:0.573
+[2025-12-20T12:52:10.795Z] [0:10] TILE "orange" - R:317 G:65 B:38 | H:7.5 S:1.000 L:0.575
+[2025-12-20T12:52:11.050Z] [0:10] TILE "red" - R:317 G:47 B:25 | H:5.7 S:1.000 L:0.549
+[2025-12-20T12:52:11.050Z] Current pattern: orange -> red
+[2025-12-20T12:52:11.079Z] [0:10] TILE "orange" - R:317 G:50 B:27 | H:6.1 S:1.000 L:0.553
+[2025-12-20T12:52:11.080Z] Current pattern: orange
+[2025-12-20T12:52:11.184Z] [0:11] TILE "red" - R:313 G:49 B:27 | H:5.8 S:1.000 L:0.553
+[2025-12-20T12:52:11.184Z] Current pattern: orange -> red
+[2025-12-20T12:52:11.246Z] [0:11] TILE "orange" - R:154 G:36 B:20 | H:7.2 S:0.770 L:0.341
+[2025-12-20T12:52:11.246Z] Current pattern: orange
+[2025-12-20T12:52:11.305Z] [0:11] TRACK - R:110 G:195 B:105 | H:116.7 S:0.429 L:0.588

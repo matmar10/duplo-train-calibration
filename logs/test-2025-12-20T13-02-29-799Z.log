@@ -1,0 +1,42 @@
+[2025-12-20T13:02:29.802Z] === Test Log Started ===
+[2025-12-20T13:02:29.802Z] Timestamp: 2025-12-20T13:02:29.802Z
+[2025-12-20T13:02:29.802Z] Expected pattern: yellow music -> orange
+[2025-12-20T13:02:29.802Z] Required matches: 2
+[2025-12-20T13:02:29.802Z] Timeout: 180 seconds
+[2025-12-20T13:02:29.802Z] Motor power: 50%
+[2025-12-20T13:02:29.803Z] Available tiles: orange, purple, green, red, blue, yellow repair, yellow music
+[2025-12-20T13:02:31.028Z] [0:01] TRACK - R:102 G:185 B:98 | H:117.2 S:0.383 L:0.555
+[2025-12-20T13:02:32.272Z] [0:02] UNKNOWN - R:325 G:247 B:34 | H:57.8 S:1.000 L:0.567
+[2025-12-20T13:02:32.332Z] [0:02] TILE "purple" - R:331 G:249 B:35 | H:58.4 S:1.000 L:0.569
+[2025-12-20T13:02:32.332Z]   Distance: 32.46 to "purple" (mean hue: 101.7)
+[2025-12-20T13:02:32.332Z] Current pattern: purple
+[2025-12-20T13:02:32.616Z] [0:02] TILE "yellow music" - R:321 G:248 B:34 | H:58.1 S:1.000 L:0.567
+[2025-12-20T13:02:32.616Z]   Distance: 15.07 to "yellow music" (mean hue: 59.3)
+[2025-12-20T13:02:32.616Z] Current pattern: purple -> yellow music
+[2025-12-20T13:02:32.886Z] [0:03] TILE "purple" - R:110 G:193 B:100 | H:113.5 S:0.429 L:0.575
+[2025-12-20T13:02:32.886Z]   Distance: 39.85 to "purple" (mean hue: 101.7)
+[2025-12-20T13:02:32.886Z] Current pattern: purple
+[2025-12-20T13:02:33.171Z] [0:03] TILE "orange" - R:316 G:46 B:25 | H:5.5 S:1.000 L:0.549
+[2025-12-20T13:02:33.171Z]   Distance: 11.08 to "orange" (mean hue: 17.0)
+[2025-12-20T13:02:33.171Z] Current pattern: purple -> orange
+[2025-12-20T13:02:33.456Z] [0:03] TILE "red" - R:78 G:129 B:85 | H:128.2 S:0.246 L:0.406
+[2025-12-20T13:02:33.457Z]   Distance: 5.92 to "red" (mean hue: 16.0)
+[2025-12-20T13:02:33.457Z] Current pattern: red
+[2025-12-20T13:02:33.741Z] [0:03] TRACK - R:48 G:68 B:41 | H:104.4 S:0.248 L:0.214
+[2025-12-20T13:02:40.627Z] [0:10] UNKNOWN - R:325 G:239 B:35 | H:55.6 S:1.000 L:0.569
+[2025-12-20T13:02:40.686Z] [0:10] TILE "purple" - R:328 G:247 B:36 | H:57.8 S:1.000 L:0.571
+[2025-12-20T13:02:40.686Z]   Distance: 37.05 to "purple" (mean hue: 101.7)
+[2025-12-20T13:02:40.686Z] Current pattern: red -> purple
+[2025-12-20T13:02:40.971Z] [0:11] TILE "yellow music" - R:292 G:222 B:31 | H:51.2 S:1.000 L:0.561
+[2025-12-20T13:02:40.971Z]   Distance: 16.08 to "yellow music" (mean hue: 59.3)
+[2025-12-20T13:02:40.972Z] Current pattern: yellow music
+[2025-12-20T13:02:41.256Z] [0:11] TILE "purple" - R:104 G:174 B:91 | H:110.6 S:0.339 L:0.520
+[2025-12-20T13:02:41.256Z]   Distance: 48.40 to "purple" (mean hue: 101.7)
+[2025-12-20T13:02:41.256Z] Current pattern: yellow music -> purple
+[2025-12-20T13:02:41.526Z] [0:11] TILE "orange" - R:314 G:47 B:25 | H:5.7 S:1.000 L:0.549
+[2025-12-20T13:02:41.527Z]   Distance: 16.81 to "orange" (mean hue: 17.0)
+[2025-12-20T13:02:41.527Z] Current pattern: orange
+[2025-12-20T13:02:41.812Z] [0:12] TILE "red" - R:101 G:177 B:101 | H:120.0 S:0.328 L:0.545
+[2025-12-20T13:02:41.812Z]   Distance: 6.92 to "red" (mean hue: 16.0)
+[2025-12-20T13:02:41.813Z] Current pattern: orange -> red
+[2025-12-20T13:02:42.097Z] [0:12] TRACK - R:48 G:68 B:42 | H:106.2 S:0.236 L:0.216

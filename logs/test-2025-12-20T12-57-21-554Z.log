@@ -1,0 +1,163 @@
+[2025-12-20T12:57:21.558Z] === Test Log Started ===
+[2025-12-20T12:57:21.558Z] Timestamp: 2025-12-20T12:57:21.558Z
+[2025-12-20T12:57:21.559Z] Expected pattern: yellow music -> orange
+[2025-12-20T12:57:21.559Z] Required matches: 2
+[2025-12-20T12:57:21.559Z] Timeout: 180 seconds
+[2025-12-20T12:57:21.559Z] Motor power: 50%
+[2025-12-20T12:57:21.559Z] Available tiles: orange, purple, green, red, blue, yellow repair, yellow music
+[2025-12-20T12:57:22.622Z] [0:01] TRACK - R:52 G:90 B:57 | H:127.9 S:0.268 L:0.278
+[2025-12-20T12:57:23.730Z] [0:02] TILE "purple" - R:113 G:207 B:103 | H:114.2 S:0.520 L:0.608
+[2025-12-20T12:57:23.730Z]   Distance: 41.80 to "purple" (mean hue: 101.7)
+[2025-12-20T12:57:23.731Z] Current pattern: purple
+[2025-12-20T12:57:23.790Z] [0:02] TRACK - R:108 G:194 B:101 | H:115.5 S:0.433 L:0.578
+[2025-12-20T12:57:25.260Z] [0:03] TILE "yellow music" - R:314 G:235 B:35 | H:54.5 S:1.000 L:0.569
+[2025-12-20T12:57:25.260Z]   Distance: 17.25 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:57:25.260Z] Current pattern: purple -> yellow music
+[2025-12-20T12:57:25.651Z] [0:04] UNKNOWN - R:196 G:171 B:30 | H:51.0 S:0.735 L:0.443
+[2025-12-20T12:57:25.709Z] [0:04] TILE "yellow repair" - R:253 G:183 B:20 | H:42.0 S:0.983 L:0.535
+[2025-12-20T12:57:25.709Z]   Distance: 12.82 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:57:25.709Z] Current pattern: yellow repair
+[2025-12-20T12:57:25.770Z] [0:04] TRACK - R:104 G:185 B:101 | H:117.9 S:0.375 L:0.561
+[2025-12-20T12:57:25.950Z] [0:04] TILE "red" - R:179 G:46 B:26 | H:7.8 S:0.746 L:0.402
+[2025-12-20T12:57:25.950Z]   Distance: 39.54 to "red" (mean hue: 16.0)
+[2025-12-20T12:57:25.950Z] Current pattern: yellow repair -> red
+[2025-12-20T12:57:25.994Z] [0:04] TILE "orange" - R:320 G:103 B:50 | H:15.5 S:1.000 L:0.598
+[2025-12-20T12:57:25.994Z]   Distance: 12.98 to "orange" (mean hue: 17.0)
+[2025-12-20T12:57:25.994Z] Current pattern: orange
+[2025-12-20T12:57:26.444Z] [0:04] TRACK - R:84 G:141 B:91 | H:127.4 S:0.253 L:0.441
+[2025-12-20T12:57:33.495Z] [0:11] TILE "yellow music" - R:322 G:243 B:34 | H:56.7 S:1.000 L:0.567
+[2025-12-20T12:57:33.495Z]   Distance: 14.88 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:57:33.495Z] Current pattern: orange -> yellow music
+[2025-12-20T12:57:33.900Z] [0:12] TILE "yellow repair" - R:235 G:188 B:33 | H:46.0 S:0.835 L:0.525
+[2025-12-20T12:57:33.900Z]   Distance: 23.17 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:57:33.900Z] Current pattern: yellow repair
+[2025-12-20T12:57:34.005Z] [0:12] TRACK - R:107 G:189 B:102 | H:116.6 S:0.397 L:0.571
+[2025-12-20T12:57:34.185Z] [0:12] TILE "orange" - R:274 G:51 B:27 | H:6.3 S:1.000 L:0.553
+[2025-12-20T12:57:34.185Z]   Distance: 19.26 to "orange" (mean hue: 17.0)
+[2025-12-20T12:57:34.185Z] Current pattern: yellow repair -> orange
+[2025-12-20T12:57:34.681Z] [0:13] TRACK - R:92 G:160 B:98 | H:125.3 S:0.270 L:0.494
+[2025-12-20T12:57:40.215Z] [0:18] UNKNOWN - R:107 G:199 B:99 | H:115.2 S:0.472 L:0.584
+[2025-12-20T12:57:40.274Z] [0:18] TRACK - R:107 G:192 B:100 | H:115.4 S:0.422 L:0.573
+[2025-12-20T12:57:41.744Z] [0:20] TILE "yellow music" - R:323 G:242 B:34 | H:56.5 S:1.000 L:0.567
+[2025-12-20T12:57:41.744Z]   Distance: 15.15 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:57:41.745Z] Current pattern: yellow music
+[2025-12-20T12:57:42.150Z] [0:20] TILE "yellow repair" - R:228 G:185 B:32 | H:46.8 S:0.784 L:0.510
+[2025-12-20T12:57:42.150Z]   Distance: 34.01 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:57:42.150Z] Current pattern: yellow music -> yellow repair
+[2025-12-20T12:57:42.269Z] [0:20] TRACK - R:107 G:190 B:102 | H:116.6 S:0.404 L:0.573
+[2025-12-20T12:57:42.420Z] [0:20] TILE "orange" - R:269 G:52 B:27 | H:6.6 S:1.000 L:0.553
+[2025-12-20T12:57:42.420Z]   Distance: 18.99 to "orange" (mean hue: 17.0)
+[2025-12-20T12:57:42.420Z] Current pattern: orange
+[2025-12-20T12:57:42.930Z] [0:21] TRACK - R:99 G:173 B:101 | H:121.6 S:0.311 L:0.533
+[2025-12-20T12:57:49.935Z] [0:28] TILE "yellow music" - R:326 G:247 B:35 | H:57.8 S:1.000 L:0.569
+[2025-12-20T12:57:49.935Z]   Distance: 13.98 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:57:49.935Z] Current pattern: orange -> yellow music
+[2025-12-20T12:57:50.280Z] [0:28] TILE "yellow repair" - R:275 G:216 B:29 | H:49.6 S:1.000 L:0.557
+[2025-12-20T12:57:50.280Z]   Distance: 13.01 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:57:50.280Z] Current pattern: yellow repair
+[2025-12-20T12:57:50.354Z] [0:28] TILE "yellow music" - R:323 G:243 B:34 | H:56.7 S:1.000 L:0.567
+[2025-12-20T12:57:50.354Z]   Distance: 14.88 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:57:50.354Z] Current pattern: yellow repair -> yellow music
+[2025-12-20T12:57:50.385Z] [0:28] TRACK - R:78 G:79 B:33 | H:61.3 S:0.411 L:0.220
+[2025-12-20T12:57:50.610Z] [0:29] TILE "orange" - R:315 G:82 B:50 | H:9.4 S:1.000 L:0.598
+[2025-12-20T12:57:50.610Z]   Distance: 19.13 to "orange" (mean hue: 17.0)
+[2025-12-20T12:57:50.610Z] Current pattern: orange
+[2025-12-20T12:57:51.061Z] [0:29] UNKNOWN - R:135 G:35 B:22 | H:6.9 S:0.720 L:0.308
+[2025-12-20T12:57:51.120Z] [0:29] TRACK - R:110 G:196 B:104 | H:116.1 S:0.438 L:0.588
+[2025-12-20T12:57:52.545Z] [0:30] UNKNOWN - R:107 G:199 B:99 | H:115.2 S:0.472 L:0.584
+[2025-12-20T12:57:52.604Z] [0:31] TRACK - R:95 G:166 B:85 | H:112.6 S:0.323 L:0.492
+[2025-12-20T12:57:58.066Z] [0:36] TILE "yellow repair" - R:302 G:222 B:35 | H:51.0 S:1.000 L:0.569
+[2025-12-20T12:57:58.066Z]   Distance: 15.43 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:57:58.066Z] Current pattern: orange -> yellow repair
+[2025-12-20T12:57:58.124Z] [0:36] TILE "yellow music" - R:329 G:249 B:35 | H:58.4 S:1.000 L:0.569
+[2025-12-20T12:57:58.124Z]   Distance: 13.43 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:57:58.124Z] Current pattern: yellow music
+[2025-12-20T12:57:58.470Z] [0:36] TILE "yellow repair" - R:233 G:188 B:33 | H:46.5 S:0.820 L:0.522
+[2025-12-20T12:57:58.470Z]   Distance: 26.19 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:57:58.470Z] Current pattern: yellow music -> yellow repair
+[2025-12-20T12:57:58.575Z] [0:37] TRACK - R:107 G:190 B:102 | H:116.6 S:0.404 L:0.573
+[2025-12-20T12:57:58.771Z] [0:37] TILE "orange" - R:315 G:63 B:36 | H:7.4 S:1.000 L:0.571
+[2025-12-20T12:57:58.771Z]   Distance: 18.62 to "orange" (mean hue: 17.0)
+[2025-12-20T12:57:58.771Z] Current pattern: orange
+[2025-12-20T12:57:59.208Z] [0:37] UNKNOWN - R:118 G:37 B:25 | H:7.7 S:0.650 L:0.280
+[2025-12-20T12:57:59.250Z] [0:37] TRACK - R:109 G:194 B:105 | H:117.3 S:0.422 L:0.586
+[2025-12-20T12:58:06.272Z] [0:44] TILE "yellow repair" - R:278 G:208 B:33 | H:47.3 S:1.000 L:0.565
+[2025-12-20T12:58:06.272Z]   Distance: 11.37 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:58:06.272Z] Current pattern: orange -> yellow repair
+[2025-12-20T12:58:06.315Z] [0:44] TILE "yellow music" - R:328 G:247 B:34 | H:57.8 S:1.000 L:0.567
+[2025-12-20T12:58:06.315Z]   Distance: 13.79 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:58:06.315Z] Current pattern: yellow music
+[2025-12-20T12:58:06.660Z] [0:45] TILE "yellow repair" - R:198 G:159 B:27 | H:46.3 S:0.760 L:0.441
+[2025-12-20T12:58:06.660Z]   Distance: 43.98 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:58:06.660Z] Current pattern: yellow music -> yellow repair
+[2025-12-20T12:58:06.765Z] [0:45] TRACK - R:93 G:164 B:97 | H:123.4 S:0.281 L:0.504
+[2025-12-20T12:58:06.990Z] [0:45] TILE "orange" - R:322 G:133 B:52 | H:23.9 S:1.000 L:0.602
+[2025-12-20T12:58:06.990Z]   Distance: 18.74 to "orange" (mean hue: 17.0)
+[2025-12-20T12:58:06.991Z] Current pattern: orange
+[2025-12-20T12:58:07.471Z] [0:45] TRACK - R:69 G:42 B:34 | H:13.7 S:0.340 L:0.202
+[2025-12-20T12:58:14.566Z] [0:53] TILE "yellow repair" - R:307 G:227 B:35 | H:52.4 S:1.000 L:0.569
+[2025-12-20T12:58:14.566Z]   Distance: 16.79 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:58:14.566Z] Current pattern: orange -> yellow repair
+[2025-12-20T12:58:14.625Z] [0:53] TILE "yellow music" - R:327 G:248 B:35 | H:58.1 S:1.000 L:0.569
+[2025-12-20T12:58:14.625Z]   Distance: 13.71 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:58:14.625Z] Current pattern: yellow music
+[2025-12-20T12:58:14.970Z] [0:53] UNKNOWN - R:196 G:172 B:30 | H:51.3 S:0.735 L:0.443
+[2025-12-20T12:58:15.015Z] [0:53] TILE "yellow repair" - R:265 G:194 B:23 | H:44.2 S:1.000 L:0.545
+[2025-12-20T12:58:15.015Z]   Distance: 12.73 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:58:15.015Z] Current pattern: yellow music -> yellow repair
+[2025-12-20T12:58:15.076Z] [0:53] TRACK - R:96 G:170 B:99 | H:122.4 S:0.303 L:0.522
+[2025-12-20T12:58:15.272Z] [0:53] UNKNOWN - R:112 G:48 B:23 | H:16.9 S:0.659 L:0.265
+[2025-12-20T12:58:15.300Z] [0:53] TILE "orange" - R:321 G:98 B:47 | H:14.7 S:1.000 L:0.592
+[2025-12-20T12:58:15.300Z]   Distance: 13.25 to "orange" (mean hue: 17.0)
+[2025-12-20T12:58:15.300Z] Current pattern: orange
+[2025-12-20T12:58:15.750Z] [0:54] TRACK - R:83 G:140 B:91 | H:128.4 S:0.256 L:0.437
+[2025-12-20T12:58:20.717Z] [0:59] TILE "purple" - R:108 G:202 B:100 | H:115.3 S:0.490 L:0.592
+[2025-12-20T12:58:20.717Z]   Distance: 49.60 to "purple" (mean hue: 101.7)
+[2025-12-20T12:58:20.717Z] Current pattern: orange -> purple
+[2025-12-20T12:58:20.775Z] [0:59] TRACK - R:90 G:155 B:79 | H:111.3 S:0.325 L:0.459
+[2025-12-20T12:58:22.921Z] [1:01] UNKNOWN - R:83 G:89 B:19 | H:65.1 S:0.648 L:0.212
+[2025-12-20T12:58:22.965Z] [1:01] TILE "yellow music" - R:327 G:248 B:35 | H:58.1 S:1.000 L:0.569
+[2025-12-20T12:58:22.965Z]   Distance: 13.71 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:58:22.966Z] Current pattern: yellow music
+[2025-12-20T12:58:23.310Z] [1:01] TILE "yellow repair" - R:246 G:200 B:31 | H:47.2 S:0.923 L:0.543
+[2025-12-20T12:58:23.311Z]   Distance: 6.36 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:58:23.311Z] Current pattern: yellow music -> yellow repair
+[2025-12-20T12:58:23.370Z] [1:01] TILE "yellow music" - R:317 G:241 B:33 | H:56.2 S:1.000 L:0.565
+[2025-12-20T12:58:23.370Z]   Distance: 15.23 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:58:23.370Z] Current pattern: yellow music
+[2025-12-20T12:58:23.430Z] [1:01] TRACK - R:57 G:81 B:40 | H:95.1 S:0.339 L:0.237
+[2025-12-20T12:58:23.671Z] [1:02] TILE "orange" - R:319 G:127 B:69 | H:18.7 S:1.000 L:0.635
+[2025-12-20T12:58:23.671Z]   Distance: 16.50 to "orange" (mean hue: 17.0)
+[2025-12-20T12:58:23.671Z] Current pattern: yellow music -> orange
+[2025-12-20T12:58:23.671Z] *** PATTERN MATCHED! (1/2) ***
+[2025-12-20T12:58:24.106Z] [1:02] TILE "red" - R:200 G:29 B:14 | H:4.8 S:0.869 L:0.420
+[2025-12-20T12:58:24.106Z]   Distance: 23.40 to "red" (mean hue: 16.0)
+[2025-12-20T12:58:24.106Z] Current pattern: red
+[2025-12-20T12:58:24.150Z] [1:02] TRACK - R:103 G:182 B:102 | H:119.3 S:0.354 L:0.557
+[2025-12-20T12:58:31.276Z] [1:09] TILE "yellow music" - R:318 G:238 B:33 | H:55.4 S:1.000 L:0.565
+[2025-12-20T12:58:31.276Z]   Distance: 16.04 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:58:31.276Z] Current pattern: red -> yellow music
+[2025-12-20T12:58:31.665Z] [1:10] UNKNOWN - R:177 G:158 B:30 | H:52.2 S:0.710 L:0.406
+[2025-12-20T12:58:31.726Z] [1:10] TILE "yellow repair" - R:273 G:201 B:24 | H:46.0 S:1.000 L:0.547
+[2025-12-20T12:58:31.726Z]   Distance: 10.80 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:58:31.726Z] Current pattern: yellow repair
+[2025-12-20T12:58:31.786Z] [1:10] TRACK - R:101 G:180 B:100 | H:119.3 S:0.348 L:0.549
+[2025-12-20T12:58:31.951Z] [1:10] UNKNOWN - R:101 G:49 B:20 | H:21.5 S:0.669 L:0.237
+[2025-12-20T12:58:32.011Z] [1:10] TILE "orange" - R:320 G:103 B:47 | H:16.2 S:1.000 L:0.592
+[2025-12-20T12:58:32.011Z]   Distance: 11.81 to "orange" (mean hue: 17.0)
+[2025-12-20T12:58:32.011Z] Current pattern: yellow repair -> orange
+[2025-12-20T12:58:32.462Z] [1:10] TRACK - R:66 G:97 B:66 | H:120.0 S:0.190 L:0.320
+[2025-12-20T12:58:38.056Z] [1:16] UNKNOWN - R:110 G:200 B:101 | H:114.5 S:0.474 L:0.590
+[2025-12-20T12:58:38.101Z] [1:16] TRACK - R:107 G:194 B:100 | H:115.5 S:0.435 L:0.576
+[2025-12-20T12:58:39.570Z] [1:18] TILE "yellow music" - R:327 G:247 B:35 | H:57.8 S:1.000 L:0.569
+[2025-12-20T12:58:39.570Z]   Distance: 13.98 to "yellow music" (mean hue: 59.3)
+[2025-12-20T12:58:39.570Z] Current pattern: yellow music
+[2025-12-20T12:58:39.975Z] [1:18] TILE "yellow repair" - R:283 G:216 B:32 | H:49.5 S:1.000 L:0.563
+[2025-12-20T12:58:39.975Z]   Distance: 13.40 to "yellow repair" (mean hue: 46.3)
+[2025-12-20T12:58:39.975Z] Current pattern: yellow music -> yellow repair
+[2025-12-20T12:58:40.035Z] [1:18] UNKNOWN - R:155 G:124 B:21 | H:46.1 S:0.761 L:0.345
+[2025-12-20T12:58:40.080Z] [1:18] TRACK - R:107 G:189 B:101 | H:115.9 S:0.400 L:0.569
+[2025-12-20T12:58:40.261Z] [1:18] TILE "orange" - R:295 G:53 B:28 | H:6.6 S:1.000 L:0.555
+[2025-12-20T12:58:40.262Z]   Distance: 18.79 to "orange" (mean hue: 17.0)
+[2025-12-20T12:58:40.262Z] Current pattern: orange
+[2025-12-20T12:58:40.771Z] [1:19] TRACK - R:106 G:188 B:103 | H:117.9 S:0.388 L:0.571

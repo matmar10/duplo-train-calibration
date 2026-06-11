@@ -2,7 +2,19 @@ import * as PoweredUP from "node-poweredup";
 import * as readline from "readline";
 import * as fs from "fs";
 import * as path from "path";
-import chroma from "chroma-js";
+import {
+  SampleBuffer,
+  isBaselineTrack,
+  detectTile,
+  rgbToHsl,
+} from "./index.js";
+import type {
+  RgbReading,
+  HslReading,
+  BaselineCalibration,
+  TileCalibration,
+  TileCalibrationFile,
+} from "./types.js";
 
 const MOTOR_POWER = 50; // 50% power
 const TEST_TIMEOUT_MS = 180000; // 180 seconds max
@@ -34,9 +46,9 @@ class TestLogger {
     this.stream.write(logLine);
   }
 
-  logDetection(timeStr: string, type: string, reading: { red: number; green: number; blue: number }, tileName?: string): void {
-    const hsl = chroma(reading.red, reading.green, reading.blue).hsl();
-    const hslStr = `H:${isNaN(hsl[0]) ? 0 : hsl[0].toFixed(1)} S:${hsl[1].toFixed(3)} L:${hsl[2].toFixed(3)}`;
+  logDetection(timeStr: string, type: string, reading: RgbReading, tileName?: string): void {
+    const hsl = rgbToHsl(reading);
+    const hslStr = `H:${hsl.hue.toFixed(1)} S:${hsl.saturation.toFixed(3)} L:${hsl.lightness.toFixed(3)}`;
     const rgbStr = `R:${reading.red} G:${reading.green} B:${reading.blue}`;
 
     if (type === "TILE" && tileName) {
@@ -72,63 +84,6 @@ class TestLogger {
 }
 
 let logger: TestLogger | null = null;
-
-// Types for calibration data
-interface Stats {
-  min: number;
-  max: number;
-  mean: number;
-  stdDev: number;
-}
-
-interface Range {
-  min: number;
-  max: number;
-}
-
-interface BaselineCalibration {
-  description: string;
-  timestamp: string;
-  sampleCount: number;
-  rgb: {
-    red: { stats: Stats; range: Range };
-    green: { stats: Stats; range: Range };
-    blue: { stats: Stats; range: Range };
-  };
-  hsl?: {
-    hue: { stats: Stats; range: Range };
-    saturation: { stats: Stats; range: Range };
-    lightness: { stats: Stats; range: Range };
-  };
-}
-
-interface TileCalibration {
-  colorName: string;
-  timestamp: string;
-  sampleCount: number;
-  rgb: {
-    red: { stats: Stats; range: Range };
-    green: { stats: Stats; range: Range };
-    blue: { stats: Stats; range: Range };
-  };
-  hsl?: {
-    hue: { stats: Stats; range: Range };
-    saturation: { stats: Stats; range: Range };
-    lightness: { stats: Stats; range: Range };
-  };
-}
-
-interface TileCalibrationFile {
-  description: string;
-  lastUpdated: string;
-  tiles: TileCalibration[];
-}
-
-interface RgbReading {
-  red: number;
-  green: number;
-  blue: number;
-}
 
 function prompt(question: string): Promise<string> {
   const rl = readline.createInterface({
@@ -170,165 +125,8 @@ function loadTileCalibrations(): TileCalibrationFile | null {
   return null;
 }
 
-function isInRange(value: number, range: Range): boolean {
-  return value >= range.min && value <= range.max;
-}
-
-// Sample buffer for smoothing detection
-const SAMPLE_BUFFER_SIZE = 5;
-const CONSISTENCY_THRESHOLD = 0.3; // Max saturation difference for consistent readings
-
-interface HslReading {
-  hue: number;
-  saturation: number;
-  lightness: number;
-}
-
-class SampleBuffer {
-  private samples: HslReading[] = [];
-  private maxSize: number;
-
-  constructor(maxSize: number = SAMPLE_BUFFER_SIZE) {
-    this.maxSize = maxSize;
-  }
-
-  // Add a reading, but check consistency first
-  // Returns true if reading was added, false if buffer was cleared and restarted
-  add(reading: RgbReading): boolean {
-    const hsl = chroma(reading.red, reading.green, reading.blue).hsl();
-    const newSample: HslReading = {
-      hue: isNaN(hsl[0]) ? 0 : hsl[0],
-      saturation: hsl[1],
-      lightness: hsl[2],
-    };
-
-    // Check consistency with existing samples
-    if (this.samples.length > 0) {
-      const currentMeanSat = this.samples.reduce((a, b) => a + b.saturation, 0) / this.samples.length;
-      const satDiff = Math.abs(newSample.saturation - currentMeanSat);
-
-      // If new reading is inconsistent (e.g., track vs tile), clear and restart
-      if (satDiff > CONSISTENCY_THRESHOLD) {
-        this.samples = [newSample];
-        return false; // Buffer was reset
-      }
-    }
-
-    this.samples.push(newSample);
-    if (this.samples.length > this.maxSize) {
-      this.samples.shift();
-    }
-    return true;
-  }
-
-  isFull(): boolean {
-    return this.samples.length >= this.maxSize;
-  }
-
-  clear(): void {
-    this.samples = [];
-  }
-
-  // Get mean of all samples (no outlier rejection needed since we enforce consistency)
-  getMean(): HslReading | null {
-    if (this.samples.length === 0) return null;
-
-    // Calculate mean of all samples
-    // For hue, we need to handle circular mean
-    const meanHue = this.circularMeanHue(this.samples.map(s => s.hue));
-    const meanSaturation = this.samples.reduce((a, b) => a + b.saturation, 0) / this.samples.length;
-    const meanLightness = this.samples.reduce((a, b) => a + b.lightness, 0) / this.samples.length;
-
-    return {
-      hue: meanHue,
-      saturation: meanSaturation,
-      lightness: meanLightness,
-    };
-  }
-
-  // Calculate circular mean for hue (handles wrap-around at 360°)
-  private circularMeanHue(hues: number[]): number {
-    if (hues.length === 0) return 0;
-
-    // Convert to radians and compute circular mean
-    const sinSum = hues.reduce((sum, h) => sum + Math.sin(h * Math.PI / 180), 0);
-    const cosSum = hues.reduce((sum, h) => sum + Math.cos(h * Math.PI / 180), 0);
-
-    let meanHue = Math.atan2(sinSum, cosSum) * 180 / Math.PI;
-    if (meanHue < 0) meanHue += 360;
-
-    return meanHue;
-  }
-
-  getSampleCount(): number {
-    return this.samples.length;
-  }
-}
-
 // Global sample buffer instance
 let sampleBuffer: SampleBuffer | null = null;
-
-function isBaselineTrack(hsl: HslReading, baseline: BaselineCalibration): boolean {
-  // Primary filter: use saturation if baseline HSL is available
-  // Gray track has low saturation; colored tiles have high saturation
-  if (baseline.hsl) {
-    const maxBaselineSaturation = baseline.hsl.saturation.range.max;
-    // If saturation is within baseline range, it's track
-    return hsl.saturation <= maxBaselineSaturation;
-  }
-
-  // Fallback - can't determine without HSL baseline
-  return false;
-}
-
-// Calculate the shortest distance between two hues (accounting for circular nature of hue)
-function hueDistance(h1: number, h2: number): number {
-  const diff = Math.abs(h1 - h2);
-  return Math.min(diff, 360 - diff);
-}
-
-// Maximum distance threshold - readings beyond this are considered "unknown"
-const MAX_TILE_DISTANCE = 50;
-
-interface TileMatch {
-  tile: TileCalibration;
-  distance: number;
-}
-
-function detectTile(
-  hsl: HslReading,
-  tiles: TileCalibration[]
-): TileMatch | null {
-  let bestMatch: TileCalibration | null = null;
-  let bestDistance = Infinity;
-
-  for (const tile of tiles) {
-    if (!tile.hsl) {
-      continue;
-    }
-
-    // Calculate distance to tile's mean HSL values
-    const hueDiff = hueDistance(hsl.hue, tile.hsl.hue.stats.mean);
-    const satDiff = Math.abs(hsl.saturation - tile.hsl.saturation.stats.mean);
-    const lightDiff = Math.abs(hsl.lightness - tile.hsl.lightness.stats.mean);
-
-    // Weighted distance: hue is primary discriminator
-    // Saturation and lightness differences scaled to be comparable to hue (0-360 scale)
-    const distance = hueDiff + (satDiff * 180) + (lightDiff * 90);
-
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      bestMatch = tile;
-    }
-  }
-
-  // Only return match if within threshold
-  if (bestMatch && bestDistance <= MAX_TILE_DISTANCE) {
-    return { tile: bestMatch, distance: bestDistance };
-  }
-
-  return null;
-}
 
 function formatTime(ms: number): string {
   const seconds = Math.floor(ms / 1000);

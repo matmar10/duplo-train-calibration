@@ -1,73 +1,22 @@
 import * as PoweredUP from "node-poweredup";
 import * as readline from "readline";
 import * as fs from "fs";
-import chroma from "chroma-js";
+import {
+  calculateStats,
+  calculateRange,
+  isInBaselineRange,
+  rgbToHsl,
+} from "./index.js";
+import type {
+  RgbReading,
+  HslReading,
+  BaselineCalibration,
+  TileCalibration,
+  TileCalibrationFile,
+} from "./types.js";
 
-const SAMPLE_DURATION_MS = 60000; // 20 seconds per mode
+const SAMPLE_DURATION_MS = 60000; // 60 seconds per tile
 const MOTOR_POWER = 50; // 50% power
-
-// Types for sensor data
-interface RgbSample {
-  red: number;
-  green: number;
-  blue: number;
-}
-
-interface HslSample {
-  hue: number;
-  saturation: number;
-  lightness: number;
-}
-
-interface Stats {
-  min: number;
-  max: number;
-  mean: number;
-  stdDev: number;
-}
-
-interface Range {
-  min: number;
-  max: number;
-}
-
-interface TileCalibration {
-  colorName: string;
-  timestamp: string;
-  sampleCount: number;
-  rgb: {
-    red: { stats: Stats; range: Range };
-    green: { stats: Stats; range: Range };
-    blue: { stats: Stats; range: Range };
-  };
-  hsl: {
-    hue: { stats: Stats; range: Range };
-    saturation: { stats: Stats; range: Range };
-    lightness: { stats: Stats; range: Range };
-  };
-}
-
-interface TileCalibrationFile {
-  description: string;
-  lastUpdated: string;
-  tiles: TileCalibration[];
-}
-
-interface BaselineCalibration {
-  description: string;
-  timestamp: string;
-  sampleCount: number;
-  rgb: {
-    red: { stats: Stats; range: Range };
-    green: { stats: Stats; range: Range };
-    blue: { stats: Stats; range: Range };
-  };
-  hsl?: {
-    hue: { stats: Stats; range: Range };
-    saturation: { stats: Stats; range: Range };
-    lightness: { stats: Stats; range: Range };
-  };
-}
 
 function loadBaselineCalibration(): BaselineCalibration | null {
   const filename = "calibration-baseline.json";
@@ -80,34 +29,6 @@ function loadBaselineCalibration(): BaselineCalibration | null {
     console.error(`Error loading baseline calibration: ${error}`);
   }
   return null;
-}
-
-function isInBaselineRange(reading: RgbSample, baseline: BaselineCalibration): boolean {
-  // Convert RGB to HSL for better filtering
-  const hsl = chroma(reading.red, reading.green, reading.blue).hsl();
-  const saturation = hsl[1];
-
-  // Primary filter: use saturation if baseline HSL is available
-  // Gray track has low saturation; colored tiles have high saturation
-  if (baseline.hsl) {
-    const maxBaselineSaturation = baseline.hsl.saturation.range.max;
-    // If saturation is within baseline range, it's likely track
-    if (saturation <= maxBaselineSaturation) {
-      return true;
-    }
-    // If saturation is significantly higher than baseline, it's likely a tile
-    return false;
-  }
-
-  // Fallback to RGB range check if no HSL data
-  return (
-    reading.red >= baseline.rgb.red.range.min &&
-    reading.red <= baseline.rgb.red.range.max &&
-    reading.green >= baseline.rgb.green.range.min &&
-    reading.green <= baseline.rgb.green.range.max &&
-    reading.blue >= baseline.rgb.blue.range.min &&
-    reading.blue <= baseline.rgb.blue.range.max
-  );
 }
 
 function prompt(question: string): Promise<string> {
@@ -124,34 +45,7 @@ function prompt(question: string): Promise<string> {
   });
 }
 
-function calculateStats(values: number[]): Stats {
-  if (values.length === 0) return { min: 0, max: 0, mean: 0, stdDev: 0 };
-
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const variance =
-    values.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
-    values.length;
-  const stdDev = Math.sqrt(variance);
-
-  return { min, max, mean, stdDev };
-}
-
-function calculateRange(stats: Stats, stdDevMultiplier = 2): Range {
-  const lowerBound = Math.max(
-    stats.min,
-    Math.floor(stats.mean - stdDevMultiplier * stats.stdDev)
-  );
-  const upperBound = Math.min(
-    stats.max,
-    Math.ceil(stats.mean + stdDevMultiplier * stats.stdDev)
-  );
-
-  return { min: lowerBound, max: upperBound };
-}
-
-function processTileResults(colorName: string, samples: RgbSample[]): TileCalibration {
+function processTileResults(colorName: string, samples: RgbReading[]): TileCalibration {
   console.log(`\n=== Processing Results for "${colorName}" Tile ===\n`);
 
   // Process RGB samples
@@ -163,15 +57,8 @@ function processTileResults(colorName: string, samples: RgbSample[]): TileCalibr
   const greenStats = calculateStats(greenValues);
   const blueStats = calculateStats(blueValues);
 
-  // Convert RGB to HSL using chroma-js
-  const hslSamples: HslSample[] = samples.map((s) => {
-    const hsl = chroma(s.red, s.green, s.blue).hsl();
-    return {
-      hue: isNaN(hsl[0]) ? 0 : hsl[0],
-      saturation: hsl[1],
-      lightness: hsl[2],
-    };
-  });
+  // Convert RGB to HSL
+  const hslSamples: HslReading[] = samples.map((s) => rgbToHsl(s));
 
   // Process HSL values
   const hueValues = hslSamples.map((s) => s.hue);
@@ -232,13 +119,13 @@ function processTileResults(colorName: string, samples: RgbSample[]): TileCalibr
 
   console.log(`\nHSL Ranges (for "${colorName}" tile):`);
   console.log(
-    `  Hue:        ${tileCalibration.hsl.hue.range.min.toFixed(2)} - ${tileCalibration.hsl.hue.range.max.toFixed(2)} (mean: ${hueStats.mean.toFixed(2)}, stdDev: ${hueStats.stdDev.toFixed(2)})`
+    `  Hue:        ${tileCalibration.hsl!.hue.range.min.toFixed(2)} - ${tileCalibration.hsl!.hue.range.max.toFixed(2)} (mean: ${hueStats.mean.toFixed(2)}, stdDev: ${hueStats.stdDev.toFixed(2)})`
   );
   console.log(
-    `  Saturation: ${tileCalibration.hsl.saturation.range.min.toFixed(4)} - ${tileCalibration.hsl.saturation.range.max.toFixed(4)} (mean: ${saturationStats.mean.toFixed(4)}, stdDev: ${saturationStats.stdDev.toFixed(4)})`
+    `  Saturation: ${tileCalibration.hsl!.saturation.range.min.toFixed(4)} - ${tileCalibration.hsl!.saturation.range.max.toFixed(4)} (mean: ${saturationStats.mean.toFixed(4)}, stdDev: ${saturationStats.stdDev.toFixed(4)})`
   );
   console.log(
-    `  Lightness:  ${tileCalibration.hsl.lightness.range.min.toFixed(4)} - ${tileCalibration.hsl.lightness.range.max.toFixed(4)} (mean: ${lightnessStats.mean.toFixed(4)}, stdDev: ${lightnessStats.stdDev.toFixed(4)})`
+    `  Lightness:  ${tileCalibration.hsl!.lightness.range.min.toFixed(4)} - ${tileCalibration.hsl!.lightness.range.max.toFixed(4)} (mean: ${lightnessStats.mean.toFixed(4)}, stdDev: ${lightnessStats.stdDev.toFixed(4)})`
   );
 
   return tileCalibration;
@@ -246,7 +133,7 @@ function processTileResults(colorName: string, samples: RgbSample[]): TileCalibr
 
 async function sampleRgb(
   colorSensor: PoweredUP.DuploTrainBaseColorSensor,
-  samples: RgbSample[],
+  samples: RgbReading[],
   duration: number,
   baseline: BaselineCalibration
 ): Promise<void> {
@@ -257,7 +144,7 @@ async function sampleRgb(
     let sampleCount = 0;
     let filteredCount = 0;
 
-    const handler = (data: RgbSample) => {
+    const handler = (data: RgbReading) => {
       // Filter out readings that match baseline track
       if (isInBaselineRange(data, baseline)) {
         filteredCount++;
@@ -302,7 +189,7 @@ async function sampleTile(
   console.log(`Track readings will be filtered using baseline calibration.\n`);
 
   // Create fresh samples for this tile
-  const samples: RgbSample[] = [];
+  const samples: RgbReading[] = [];
 
   // Start the motor
   console.log(`Starting motor at ${MOTOR_POWER}% power...`);

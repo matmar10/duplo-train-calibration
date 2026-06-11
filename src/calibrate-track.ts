@@ -1,54 +1,14 @@
 import * as PoweredUP from "node-poweredup";
 import * as readline from "readline";
 import * as fs from "fs";
-import chroma from "chroma-js";
+import { calculateStats, calculateRange, rgbToHsl } from "./index.js";
+import type { RgbReading, HslReading, BaselineCalibration } from "./types.js";
 
 const SAMPLE_DURATION_MS = 20000; // 20 seconds per mode
-const MOTOR_POWER = 50; // 30% power
-
-// Types for sensor data
-interface RgbSample {
-  red: number;
-  green: number;
-  blue: number;
-}
-
-interface HslSample {
-  hue: number; // 0-360 degrees (NaN for achromatic colors)
-  saturation: number; // 0-1
-  lightness: number; // 0-1
-}
-
-interface Stats {
-  min: number;
-  max: number;
-  mean: number;
-  stdDev: number;
-}
-
-interface Range {
-  min: number;
-  max: number;
-}
-
-interface CalibrationResult {
-  description: string;
-  timestamp: string;
-  sampleCount: number;
-  rgb: {
-    red: { stats: Stats; range: Range };
-    green: { stats: Stats; range: Range };
-    blue: { stats: Stats; range: Range };
-  };
-  hsl: {
-    hue: { stats: Stats; range: Range };
-    saturation: { stats: Stats; range: Range };
-    lightness: { stats: Stats; range: Range };
-  };
-}
+const MOTOR_POWER = 50; // 50% power
 
 // Storage for samples
-const samples: RgbSample[] = [];
+const samples: RgbReading[] = [];
 
 function prompt(question: string): Promise<string> {
   const rl = readline.createInterface({
@@ -64,36 +24,7 @@ function prompt(question: string): Promise<string> {
   });
 }
 
-function calculateStats(values: number[]): Stats {
-  if (values.length === 0) return { min: 0, max: 0, mean: 0, stdDev: 0 };
-
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const variance =
-    values.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
-    values.length;
-  const stdDev = Math.sqrt(variance);
-
-  return { min, max, mean, stdDev };
-}
-
-function calculateRange(stats: Stats, stdDevMultiplier = 2): Range {
-  // Calculate range as mean +/- (stdDevMultiplier * stdDev)
-  // But also respect the observed min/max
-  const lowerBound = Math.max(
-    stats.min,
-    Math.floor(stats.mean - stdDevMultiplier * stats.stdDev)
-  );
-  const upperBound = Math.min(
-    stats.max,
-    Math.ceil(stats.mean + stdDevMultiplier * stats.stdDev)
-  );
-
-  return { min: lowerBound, max: upperBound };
-}
-
-function processResults(): CalibrationResult {
+function processResults(): BaselineCalibration {
   console.log("\n=== Processing Calibration Results ===\n");
 
   // Process RGB samples
@@ -105,15 +36,8 @@ function processResults(): CalibrationResult {
   const greenStats = calculateStats(greenValues);
   const blueStats = calculateStats(blueValues);
 
-  // Convert RGB to HSL using chroma-js
-  const hslSamples: HslSample[] = samples.map((s) => {
-    const hsl = chroma(s.red, s.green, s.blue).hsl();
-    return {
-      hue: isNaN(hsl[0]) ? 0 : hsl[0], // Handle achromatic (gray) colors
-      saturation: hsl[1],
-      lightness: hsl[2],
-    };
-  });
+  // Convert RGB to HSL
+  const hslSamples: HslReading[] = samples.map((s) => rgbToHsl(s));
 
   // Process HSL values
   const hueValues = hslSamples.map((s) => s.hue);
@@ -125,7 +49,7 @@ function processResults(): CalibrationResult {
   const lightnessStats = calculateStats(lightnessValues);
 
   // Calculate ranges (using 2 standard deviations)
-  const calibration: CalibrationResult = {
+  const calibration: BaselineCalibration = {
     description: "Normal track baseline (no tile)",
     timestamp: new Date().toISOString(),
     sampleCount: samples.length,
@@ -175,13 +99,13 @@ function processResults(): CalibrationResult {
 
   console.log("\nHSL Ranges (for normal track):");
   console.log(
-    `  Hue:        ${calibration.hsl.hue.range.min.toFixed(2)} - ${calibration.hsl.hue.range.max.toFixed(2)} (mean: ${hueStats.mean.toFixed(2)}, stdDev: ${hueStats.stdDev.toFixed(2)})`
+    `  Hue:        ${calibration.hsl!.hue.range.min.toFixed(2)} - ${calibration.hsl!.hue.range.max.toFixed(2)} (mean: ${hueStats.mean.toFixed(2)}, stdDev: ${hueStats.stdDev.toFixed(2)})`
   );
   console.log(
-    `  Saturation: ${calibration.hsl.saturation.range.min.toFixed(4)} - ${calibration.hsl.saturation.range.max.toFixed(4)} (mean: ${saturationStats.mean.toFixed(4)}, stdDev: ${saturationStats.stdDev.toFixed(4)})`
+    `  Saturation: ${calibration.hsl!.saturation.range.min.toFixed(4)} - ${calibration.hsl!.saturation.range.max.toFixed(4)} (mean: ${saturationStats.mean.toFixed(4)}, stdDev: ${saturationStats.stdDev.toFixed(4)})`
   );
   console.log(
-    `  Lightness:  ${calibration.hsl.lightness.range.min.toFixed(4)} - ${calibration.hsl.lightness.range.max.toFixed(4)} (mean: ${lightnessStats.mean.toFixed(4)}, stdDev: ${lightnessStats.stdDev.toFixed(4)})`
+    `  Lightness:  ${calibration.hsl!.lightness.range.min.toFixed(4)} - ${calibration.hsl!.lightness.range.max.toFixed(4)} (mean: ${lightnessStats.mean.toFixed(4)}, stdDev: ${lightnessStats.stdDev.toFixed(4)})`
   );
 
   // Save to file
@@ -202,7 +126,7 @@ async function sampleRgb(
     const startTime = Date.now();
     let sampleCount = 0;
 
-    const handler = (data: RgbSample) => {
+    const handler = (data: RgbReading) => {
       samples.push(data);
       sampleCount++;
       if (sampleCount % 100 === 0) {
@@ -230,7 +154,7 @@ async function runCalibration(
   hub: PoweredUP.DuploTrainBase,
   motor: PoweredUP.DuploTrainBaseMotor,
   colorSensor: PoweredUP.DuploTrainBaseColorSensor
-): Promise<CalibrationResult> {
+): Promise<BaselineCalibration> {
   console.log("\n=== Starting Calibration Mode ===");
   console.log(
     `The train will run at ${MOTOR_POWER}% power while sampling color sensor values.`

@@ -2,18 +2,59 @@
   "name": "duplo-tile-calibration",
   "version": "1.0.0",
   "type": "module",
+  "description": "Color detection library for LEGO Duplo track tiles with HSL-based tile recognition",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/index.js.map",
+    "dist/index.d.ts.map",
+    "dist/detection.js",
+    "dist/detection.d.ts",
+    "dist/detection.js.map",
+    "dist/detection.d.ts.map",
+    "dist/types.js",
+    "dist/types.d.ts",
+    "dist/types.js.map",
+    "dist/types.d.ts.map"
+  ],
   "scripts": {
     "build": "tsc",
+    "prepublishOnly": "npm run build",
     "calibrate:track": "npm run build && node dist/calibrate-track.js",
     "calibrate:tiles": "npm run build && node dist/calibrate-tiles.js",
     "test-tiles": "npm run build && node dist/test-tiles.js"
   },
+  "keywords": [
+    "lego",
+    "duplo",
+    "color-detection",
+    "tile-detection",
+    "poweredup",
+    "color-sensor",
+    "hsl",
+    "calibration"
+  ],
   "author": "",
   "license": "ISC",
-  "description": "Utility scripts to create configuration for detecting different Duplo tiles",
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "dependencies": {
-    "chroma-js": "^3.2.0",
+    "chroma-js": "^3.2.0"
+  },
+  "optionalDependencies": {
     "node-poweredup": "^10.0.0"
   },
   "devDependencies": {
